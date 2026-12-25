@@ -29849,7 +29849,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int m=int(vM+.5);vec3 V
         const Bn = [P[2], P[3]].map((r2) => r2.map((p) => [p[0] + f * 4e-3, p[1], p[2]]));
         grid(Bn, band, PAINT, 0.45, [f, 0, 0]);
       }
-      const warm = [1, 0.8, 0.52];
+      const warm2 = [1, 0.8, 0.52];
       for (const f of [1, -1]) {
         const wAt = (h) => W2 * lerp4(0.995, 0.945, (h - 1.42) / 0.9) * f + f * 6e-3;
         for (let i = 0; i < 7; i++) {
@@ -29858,7 +29858,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int m=int(vM+.5);vec3 V
           const P = [[s - 0.6, y0], [s + 0.6, y0], [s + 0.6, y1], [s - 0.6, y1]].map(([a2, h]) => [a2, h, h < 1.42 ? W2 * f * 1 + f * 7e-3 : wAt(h)]);
           const Q2 = f > 0 ? [P[1], P[0], P[3], P[2]] : P;
           const pw = Q2.map((p) => q(...p));
-          m.quad(pw[0], pw[1], pw[2], pw[3], null, warm, LENS, door ? 0.72 : 0.8 + 0.1 * R2(), [f > 0 ? s + 0.6 : s - 0.6, y0, f > 0 ? s - 0.6 : s + 0.6, y1]);
+          m.quad(pw[0], pw[1], pw[2], pw[3], null, warm2, LENS, door ? 0.72 : 0.8 + 0.1 * R2(), [f > 0 ? s + 0.6 : s - 0.6, y0, f > 0 ? s - 0.6 : s + 0.6, y1]);
           for (let k = 0; k < 4; k++) rod(P[k], P[(k + 1) % 4], 0.016, DARK, RUBBER, 5);
           if (door) {
             rod([s, y0, P[0][2] + f * 4e-3], [s, y1, P[2][2] + f * 4e-3], 0.022, body, PAINT, 5);
@@ -29873,10 +29873,10 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int m=int(vM+.5);vec3 V
       for (const y of [-0.52, 0.52]) {
         const P = [[L + 0.105, 1.5, y - 0.47], [L + 0.105, 1.5, y + 0.47], [L - 0, 2.36, y + 0.45], [L - 0, 2.36, y - 0.45]].map((p, i) => [p[0] + 0.045 * (1 - (p[2] / W2) ** 2) + (i < 2 ? 0 : 0.03), p[1], p[2]]);
         const pw = P.map((p) => q(...p));
-        m.quad(pw[0], pw[1], pw[2], pw[3], null, warm, LENS, 0.18, [0, 1.5, 1, 2.36]);
+        m.quad(pw[0], pw[1], pw[2], pw[3], null, warm2, LENS, 0.18, [0, 1.5, 1, 2.36]);
         for (let k = 0; k < 4; k++) rod(P[k], P[(k + 1) % 4], 0.016, DARK, RUBBER, 5);
       }
-      pane([[-L - 0.13, 1.55, 0.85], [-L - 0.13, 1.55, -0.85], [-L - 0.03, 2.28, -0.8], [-L - 0.03, 2.28, 0.8]], warm, LENS, 0.34);
+      pane([[-L - 0.13, 1.55, 0.85], [-L - 0.13, 1.55, -0.85], [-L - 0.03, 2.28, -0.8], [-L - 0.03, 2.28, 0.8]], warm2, LENS, 0.34);
       m.box(q(L + 0.13, 0.82, 0), X(0.015), Y(0.13), Z(0.5), COL.cream, PAINT, 0.4);
       for (let i = 0; i < 4; i++) m.box(q(L + 0.15, 0.75 + i * 0.05, 0), X(6e-3), Y(0.01), Z(0.46), DARK, RUBBER, 0);
       for (const f of [-1, 1]) {
@@ -36232,6 +36232,29 @@ void main(){float t=uTime-aP.w,id=position.x,tr=position.y;vec3 p=vec3(0);vec3 c
   }
   var frus = new Frustum();
   var pmx = new Matrix4();
+  async function warm() {
+    if (S.slW) return;
+    S.slW = 1;
+    const l = [];
+    S.team.g.traverse((o) => {
+      if (o.userData.m) l.push(o);
+    });
+    try {
+      for (const d of [false, true]) {
+        const k = l.map((o) => o.material);
+        l.forEach((o) => {
+          o.material = d ? o.userData.d || o.userData.m : o.userData.m;
+        });
+        const w = R.compileAsync(S.team.g, cam, scene);
+        l.forEach((o, j) => {
+          o.material = k[j];
+        });
+        await w;
+      }
+      S.slW = 2;
+    } catch (e) {
+    }
+  }
   function setMats(d) {
     for (const m of meshes) {
       if (m.userData.hair) m.visible = !d && m.geometry.instanceCount > 0;
@@ -36759,6 +36782,7 @@ void main(){float t=uTime-aP.w,id=position.x,tr=position.y;vec3 p=vec3(0);vec3 c
     U.uRF.value.set(F3[0], 0, -F3[1], S.rlR);
   }
   function frame(dt) {
+    if (!S.slW && S.team && scene) warm();
     if (S.sl && !S.sl.on) S.sl.step(dt);
     if (!dt) U.uSM.value.identity();
     stream();
@@ -38402,6 +38426,18 @@ void main(){float t=uTime-aP.w,id=position.x,tr=position.y;vec3 p=vec3(0);vec3 c
   var rest = 1.5;
   var tried = null;
   var ceil = 9;
+  function cost() {
+    const g = M2.R.getContext(), px = new Uint8Array(4), a = [];
+    for (let i = 0; i < 4; i++) {
+      const t = performance.now();
+      M2.frame(0);
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
+      a.push((performance.now() - t) / 1e3);
+    }
+    a.sort((x, y) => x - y);
+    return a[1];
+  }
   function perf(dt) {
     if (dt > 1.2 || S2.noAdapt) return;
     rest -= dt;
@@ -38410,6 +38446,19 @@ void main(){float t=uTime-aP.w,id=position.x,tr=position.y;vec3 p=vec3(0);vec3 c
     if (ring.length < 90 && !(ring.length > 7 && ring.reduce((x, y) => x + y, 0) > 2.5)) return;
     const a = [...ring].sort((x, y) => x - y), m = a[a.length >> 1], hi = a[Math.floor(a.length * 0.85)];
     ring = [];
+    if (m > 1 / 50 && !S2.fine) {
+      const c = cost();
+      S2.cost = c;
+      if (c < m * 0.78 && c < 1 / 40) {
+        rest = 9;
+        tried = null;
+        if (c < 0.011 && S2.dpr < Math.min(devicePixelRatio || 1, 1.5) - 0.01) {
+          S2.dpr = Math.min(devicePixelRatio || 1, 1.5);
+          M2.resize();
+        }
+        return;
+      }
+    }
     if (!S2.lite && S2.dpr <= ST[1] + 0.01 && m > 1 / 34) {
       S2.lite = true;
       rest = 1.2;
